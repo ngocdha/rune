@@ -126,6 +126,39 @@ fn connecting_a_waker_to_a_hidden_runtime_keeps_publications_asleep() {
 }
 
 #[test]
+fn a_frame_drawn_while_hidden_shows_live_values_and_leaves_the_window_hidden() {
+    let mut rt = runtime(State { bound: false, ..state() });
+    let wakes = Arc::new(AtomicUsize::new(0));
+    let count = wakes.clone();
+    rt.set_live_waker(Arc::new(move || { count.fetch_add(1, Ordering::Relaxed); }));
+    let seen = |rt: &Runtime<State>| {
+        let live = rt.elements().into_iter().find(|n| n.key.as_deref() == Some("live")).unwrap();
+        (live.opacity, [live.rect[0], live.rect[1]])
+    };
+    rt.frame(0.0);
+    rt.set_live_visible(false);
+    // It gets its bindings while nobody looks, as an element that mounts then does.
+    rt.state.opacity.set(0.0);
+    rt.update(|s, _| s.bound = true);
+    let hidden = rt.begin_unseen_frame();
+    rt.frame(0.0);
+    rt.end_unseen_frame(hidden);
+    assert_eq!(seen(&rt), (0.0, [10.0, 20.0]));
+
+    assert!(hidden && !rt.live_visible());
+    let before = wakes.load(Ordering::Relaxed);
+    rt.state.opacity.set(0.6);
+    assert_eq!(wakes.load(Ordering::Relaxed), before, "it is still hidden, so nothing wakes it");
+    rt.set_live_visible(true);
+    rt.frame(0.0);
+    assert_eq!(seen(&rt).0, 0.6);
+    // One that is seen is left as it is.
+    let hidden = rt.begin_unseen_frame();
+    rt.end_unseen_frame(hidden);
+    assert!(!hidden && rt.live_visible());
+}
+
+#[test]
 fn live_rect_changes_presentation_without_reflow_and_unbinding_restores_layout() {
     type State = (Live<[f32; 4]>, bool);
     fn view(s: &State, _: &mut Cx<State>) -> El {

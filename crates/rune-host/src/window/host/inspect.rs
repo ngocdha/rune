@@ -366,6 +366,7 @@ fn render_inspect_offscreen_frame(
     let key = host.native_handle.key().to_owned();
 
     host.app.rt_mut().host.window_resting = true;
+    let hidden = host.app.rt_mut().begin_unseen_frame();
     let (animating, dt) = if let Some(vdt) = host.take_virtual_dt() {
         host.clock.hold(now);
         (host.app.frame(vdt) && host.has_pending_virtual_dt(), vdt)
@@ -373,6 +374,7 @@ fn render_inspect_offscreen_frame(
         let compositing = host.app.compositor_animating();
         host.app.clock_advance(&mut host.clock, now, compositing)
     };
+    host.app.rt_mut().end_unseen_frame(hidden);
     host.idle = !animating;
     host.clipboard.flush_core(host.app.rt_mut());
 

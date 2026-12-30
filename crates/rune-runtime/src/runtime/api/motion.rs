@@ -179,6 +179,12 @@ impl<S: 'static> Runtime<S> {
         self.drain_headless_shared_windows();
     }
 
+    /// See `RuntimeCore::begin_unseen_frame`.
+    #[doc(hidden)] pub fn begin_unseen_frame(&mut self) -> bool { self.core_mut().begin_unseen_frame() }
+
+    /// See `RuntimeCore::end_unseen_frame`.
+    #[doc(hidden)] pub fn end_unseen_frame(&mut self, hidden: bool) { self.core_mut().end_unseen_frame(hidden); }
+
     #[inline(always)]
     #[doc(hidden)] pub fn live_notifier(&self) -> impl FnOnce() + Send + 'static { self.core().live_notifier() }
 

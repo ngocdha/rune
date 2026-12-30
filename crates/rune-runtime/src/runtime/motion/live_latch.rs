@@ -419,6 +419,22 @@ impl RuntimeCore {
             }
         }
     }
+    /// Before a frame that is drawn although nobody sees the window, such as an inspector's snapshot
+    /// of a covered one. A hidden window reads no live value until it shows, so without this such a
+    /// frame draws every element that mounted since as if it had no bindings: one held at opacity 0
+    /// is drawn in full. The app hears of no change of visibility. Hand what this returns to
+    /// [`Self::end_unseen_frame`].
+    #[doc(hidden)] pub fn begin_unseen_frame(&mut self) -> bool {
+        let hidden = !self.frame.live.visible();
+        if hidden { self.frame.live.set_visible(true); }
+        hidden
+    }
+
+    /// After that frame: a window that was hidden is again, and keeps what it still owes for show.
+    #[doc(hidden)] pub fn end_unseen_frame(&mut self, hidden: bool) {
+        if hidden { self.frame.live.set_visible(false); }
+    }
+
     /// What asks for this runtime's next frame as a live value does, from any thread.
     #[inline]
     #[doc(hidden)] pub fn live_notifier(&self) -> impl FnOnce() + Send + 'static {
